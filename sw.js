@@ -9,7 +9,7 @@
 //   say it's showing saved data.
 //
 // Bump VERSION only when SHELL_FILES changes.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `catalogue-shell-${VERSION}`;
 const DATA_CACHE = 'catalogue-data';
 const NETWORK_TIMEOUT_MS = 4000;
@@ -56,6 +56,8 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.endsWith('/catalogue.json')) {
     event.respondWith(catalogue(event));
+  } else if (url.pathname.endsWith('/site.config.json')) {
+    event.respondWith(shell(event, 'site.config.json'));
   } else if ((req.mode === 'navigate' && url.pathname.endsWith('/')) || url.pathname.endsWith('/index.html')) {
     event.respondWith(shell(event, './'));
   } else if (SHELL_FILES.some((f) => f !== './' && url.pathname.endsWith('/' + f))) {

@@ -2,8 +2,6 @@
 
 An offline, searchable catalogue of your media library, for Jellyfin servers. Designed for checking what you already own from your phone while out shopping for DVDs/Blu-rays, even when the server is off.
 
-**Live site:** https://stephenbeale.github.io/jellyfin-catalogue/
-
 > JF Catalogue is an independent project, not affiliated with or endorsed by the Jellyfin project.
 
 ## Features
@@ -35,11 +33,12 @@ Jellyfin server --> export-catalogue-api.ps1 --> catalogue.json --> git push -->
 
 Because it uses the public API rather than Jellyfin's internal database, it keeps working across Jellyfin upgrades and runs anywhere PowerShell does: Windows, Linux, macOS, or next to a Docker or NAS install. The server can be on another machine.
 
-## Setup
+## Setup (static site)
 
-1. **Create an API key:** Jellyfin Dashboard > API Keys > `+`. Name it e.g. `catalogue`.
-2. **Configure:** copy `catalogue.config.example.json` to `catalogue.config.json` (gitignored) and fill in `serverUrl` and `apiKey`. Or set the `JELLYFIN_URL` and `JELLYFIN_API_KEY` environment variables, or pass `-ServerUrl` / `-ApiKey`.
-3. **Run it:**
+1. **Fork this repo** on GitHub and enable GitHub Pages (Settings > Pages > deploy from `master`).
+2. **Create an API key:** Jellyfin Dashboard > API Keys > `+`. Name it e.g. `catalogue`.
+3. **Configure:** copy `catalogue.config.example.json` to `catalogue.config.json` (gitignored) and fill in `serverUrl` and `apiKey`. Or set the `JELLYFIN_URL` and `JELLYFIN_API_KEY` environment variables, or pass `-ServerUrl` / `-ApiKey`.
+4. **Run it:**
 
    ```powershell
    ./export-catalogue-api.ps1            # writes catalogue.json
@@ -69,6 +68,30 @@ The export is meant to fail loudly, not silently:
 
 Point your scheduler's "on failure" alerting at the exit code.
 
+### Site customisation
+
+Edit `site.config.json` to change how the page looks and behaves (the example file `site.config.example.json` shows the defaults):
+
+```json
+{
+  "title": "JF Catalogue",
+  "showOscars": true,
+  "showTrailers": true,
+  "donateUrl": "",
+  "donateLabel": "Buy me a coffee"
+}
+```
+
+| Setting | Default | Description |
+|---|---|---|
+| `title` | `JF Catalogue` | Page title shown in the header and browser tab |
+| `showOscars` | `true` | Show Oscar-win badges on movie cards |
+| `showTrailers` | `true` | Show YouTube trailer search links on movie/TV cards |
+| `donateUrl` | `""` | URL for a donate/tip link in the footer (hidden when empty) |
+| `donateLabel` | `Buy me a coffee` | Label for the donate link |
+
+If `site.config.json` doesn't exist, the page works with the defaults above — no config file needed to get started.
+
 ## Using it on your phone
 
 1. Open the site once with a connection. The catalogue is saved on the phone from then on.
@@ -86,7 +109,9 @@ Each time you open it with a connection, it picks up the latest export.
 | `index.html` | Single-file HTML/CSS/JS catalogue page |
 | `export-catalogue-api.ps1` | Exporter: Jellyfin REST API to `catalogue.json` |
 | `publish-catalogue.ps1` | Commits `catalogue.json` straight onto `master` and pushes, whatever branch is checked out |
-| `catalogue.config.example.json` | Template for `catalogue.config.json` |
+| `catalogue.config.example.json` | Template for `catalogue.config.json` (export settings) |
+| `site.config.json` | Page customisation (title, features, donate link) |
+| `site.config.example.json` | Documents the defaults for `site.config.json` |
 | `catalogue.json` | Generated data (not manually edited) |
 | `qr.html` | QR code page for quick phone access (points at whichever site it's served from) |
 | `sw.js` | Service worker: offline caching of the page and catalogue |
@@ -110,8 +135,3 @@ On Linux, a cron entry does the same:
 0 6 * * * cd /path/to/jellyfin-catalogue && pwsh -NoProfile -File export-catalogue-api.ps1 -Publish
 ```
 
-## Current library
-
-- 1217 movies
-- 99 TV series
-- 1497 music albums
