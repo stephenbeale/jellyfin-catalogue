@@ -428,7 +428,7 @@ let activeTab = 'movies';
 let sortMode = 'name'; // 'name' or 'year'
 let searchTerm = '';
 let activeFilter = 'all';
-let activeGenre = '';
+let activeGenres = new Set();
 let siteConfig = {
   title: 'JF Catalogue',
   showOscars: true,
@@ -496,9 +496,9 @@ function buildGenreBar() {
   const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   if (sorted.length === 0) { bar.hidden = true; return; }
   bar.hidden = false;
-  bar.innerHTML = `<button class="genre-chip${!activeGenre ? ' active' : ''}" data-genre="">All</button>` +
+  bar.innerHTML = `<button class="genre-chip${activeGenres.size === 0 ? ' active' : ''}" data-genre="">All</button>` +
     sorted.map(([g, c]) =>
-      `<button class="genre-chip${activeGenre === g ? ' active' : ''}" data-genre="${esc(g)}">${esc(g)}<span class="genre-count">${c}</span></button>`
+      `<button class="genre-chip${activeGenres.has(g) ? ' active' : ''}" data-genre="${esc(g)}">${esc(g)}<span class="genre-count">${c}</span></button>`
     ).join('');
 }
 
@@ -519,7 +519,7 @@ function render() {
   }
 
   const total = data[activeTab].length;
-  infoEl.textContent = (searchTerm || activeFilter === 'oscar' || activeGenre)
+  infoEl.textContent = (searchTerm || activeFilter === 'oscar' || activeGenres.size)
     ? `${items.length} of ${total} results`
     : `${total} items`;
 
@@ -530,10 +530,10 @@ function getFilteredItems() {
   if (!data) return [];
   let items = [...data[activeTab]];
 
-  if (activeGenre) {
+  if (activeGenres.size) {
     items = items.filter(item => {
       const g = Array.isArray(item.genres) ? item.genres : item.genres ? [item.genres] : [];
-      return g.includes(activeGenre);
+      return [...activeGenres].every(ag => g.includes(ag));
     });
   }
 
@@ -717,7 +717,14 @@ document.getElementById('filter-pills').addEventListener('click', e => {
 document.getElementById('genre-bar').addEventListener('click', e => {
   const chip = e.target.closest('.genre-chip');
   if (!chip) return;
-  activeGenre = chip.dataset.genre || '';
+  const genre = chip.dataset.genre;
+  if (!genre) {
+    activeGenres.clear();
+  } else if (activeGenres.has(genre)) {
+    activeGenres.delete(genre);
+  } else {
+    activeGenres.add(genre);
+  }
   buildGenreBar();
   render();
 });
@@ -737,7 +744,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     tab.classList.add('active');
     activeTab = tab.dataset.tab;
     activeFilter = 'all';
-    activeGenre = '';
+    activeGenres.clear();
     updateFilterPills();
     buildGenreBar();
     render();
