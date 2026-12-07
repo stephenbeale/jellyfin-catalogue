@@ -41,7 +41,8 @@ public sealed record MovieEntry(
     [property: JsonPropertyName("actors")] IReadOnlyList<string> Actors,
     [property: JsonPropertyName("director")] string? Director,
     [property: JsonPropertyName("overview")] string? Overview,
-    [property: JsonPropertyName("dateAdded")] string? DateAdded);
+    [property: JsonPropertyName("dateAdded")] string? DateAdded,
+    [property: JsonPropertyName("trailer")] string? Trailer);
 
 /// <summary>A TV series.</summary>
 public sealed record SeriesEntry(
@@ -54,7 +55,8 @@ public sealed record SeriesEntry(
     [property: JsonPropertyName("actors")] IReadOnlyList<string> Actors,
     [property: JsonPropertyName("director")] string? Director,
     [property: JsonPropertyName("overview")] string? Overview,
-    [property: JsonPropertyName("dateAdded")] string? DateAdded);
+    [property: JsonPropertyName("dateAdded")] string? DateAdded,
+    [property: JsonPropertyName("trailer")] string? Trailer);
 
 /// <summary>A music album.</summary>
 public sealed record AlbumEntry(

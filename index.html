@@ -136,6 +136,90 @@
 
   .sort-btn:active { background: var(--card); }
 
+  .genre-select {
+    max-width: 38%;
+    padding: 10px 8px;
+    background: var(--search-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .genre-select.active {
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .genre-tag.active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: #fff;
+  }
+
+  .badge-trailer {
+    background: #3a0a0a;
+    color: #ff7070;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .badge-trailer:hover { border-color: #ff7070; }
+
+  .trailer-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .trailer-modal[hidden] { display: none; }
+
+  .trailer-box {
+    width: 100%;
+    max-width: 960px;
+  }
+
+  .trailer-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    color: #fff;
+    font-size: 0.9rem;
+  }
+
+  .trailer-head .trailer-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trailer-head a { color: var(--accent); font-size: 0.8rem; }
+
+  .trailer-close {
+    background: none;
+    border: 1px solid var(--border);
+    color: #fff;
+    border-radius: 999px;
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+  .trailer-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .trailer-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
   .filter-pills {
     display: flex;
     flex-wrap: wrap;
@@ -367,6 +451,9 @@
     <div class="search-box">
       <input type="text" id="search" placeholder="Search all fields..." autocomplete="off">
     </div>
+    <select class="genre-select" id="genre-select" aria-label="Genre">
+      <option value="">All genres</option>
+    </select>
     <button class="sort-btn" id="sort-btn">A-Z</button>
   </div>
 
@@ -387,12 +474,25 @@
 <div class="cards" id="cards"></div>
 <div class="footer" id="footer"></div>
 
+<div class="trailer-modal" id="trailer-modal" hidden role="dialog" aria-modal="true" aria-label="Trailer">
+  <div class="trailer-box">
+    <div class="trailer-head">
+      <span class="trailer-title" id="trailer-title"></span>
+      <a id="trailer-link" href="#" target="_blank" rel="noopener noreferrer">Open on YouTube</a>
+      <button class="trailer-close" id="trailer-close" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="trailer-frame" id="trailer-frame"></div>
+  </div>
+</div>
+
 <script>
 let data = null;
 let activeTab = 'movies';
 let sortMode = 'name'; // 'name' or 'year'
 let searchTerm = '';
 let activeFilter = 'all';
+let selectedGenre = ''; // '' = all genres, NO_GENRE = items with no genre
+const NO_GENRE = '__no_genre__';
 
 async function init() {
   const cardsEl = document.getElementById('cards');
@@ -422,6 +522,7 @@ async function init() {
     ' &middot; <a href="https://buymeacoffee.com/stephenbeale" target="_blank" rel="noopener noreferrer" style="color:var(--accent,#f0a500);opacity:0.7;">Buy me a coffee</a>';
 
   updateFilterPills();
+  updateGenreSelect();
   render();
 }
 
@@ -442,7 +543,7 @@ function render() {
   }
 
   const total = data[activeTab].length;
-  infoEl.textContent = (searchTerm || activeFilter === 'oscar')
+  infoEl.textContent = (searchTerm || selectedGenre || activeFilter === 'oscar')
     ? `${items.length} of ${total} results`
     : `${total} items`;
 
@@ -452,6 +553,15 @@ function render() {
 function getFilteredItems() {
   if (!data) return [];
   let items = [...data[activeTab]];
+
+  if (selectedGenre) {
+    items = items.filter(item => {
+      const g = genresOf(item);
+      return selectedGenre === NO_GENRE
+        ? g.length === 0
+        : g.some(v => v.toLowerCase() === selectedGenre.toLowerCase());
+    });
+  }
 
   if (searchTerm || activeFilter === 'oscar') {
     const q = searchTerm.toLowerCase();
@@ -521,7 +631,10 @@ function renderCard(item) {
   const genres = Array.isArray(item.genres) ? item.genres : item.genres ? [item.genres] : [];
   if (genres.length) {
     html += '<div class="card-genres">';
-    genres.forEach(g => { html += `<span class="genre-tag" data-filter="genre" data-value="${esc(g)}">${esc(g)}</span>`; });
+    genres.forEach(g => {
+      const on = selectedGenre && g.toLowerCase() === selectedGenre.toLowerCase();
+      html += `<span class="genre-tag${on ? ' active' : ''}" data-genre="${esc(g)}">${esc(g)}</span>`;
+    });
     html += '</div>';
   }
 
@@ -540,6 +653,10 @@ function renderCard(item) {
       meta.push(`<span class="badge badge-dvd">DVD</span>`);
     }
   }
+  const trailer = youTubeId(item.trailer);
+  if (trailer && navigator.onLine) {
+    meta.push(`<button class="badge badge-trailer" data-trailer="${trailer}" data-title="${esc(item.name)}${item.year ? ' (' + item.year + ')' : ''}">&#9654; Trailer</button>`);
+  }
   if (item.episodes !== undefined) meta.push(`<span class="badge badge-episodes"><span class="badge-label">Episodes</span> ${item.episodes}</span>`);
   const oscars = getOscarWins(item.name, item.year);
   if (oscars > 0) meta.push(`<span class="badge badge-oscar">${'🏆'.repeat(oscars)}</span>`);
@@ -551,6 +668,18 @@ function renderCard(item) {
 
   html += '</div>';
   return html;
+}
+
+function genresOf(item) {
+  return Array.isArray(item.genres) ? item.genres : item.genres ? [item.genres] : [];
+}
+
+// Accepts a YouTube watch / youtu.be / embed / shorts URL and returns the 11-character
+// video id, or null. Anything else (no trailer, another site) shows no Trailer button.
+function youTubeId(url) {
+  if (!url || typeof url !== 'string') return null;
+  const m = url.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/);
+  return m ? m[1] : null;
 }
 
 function esc(str) {
@@ -605,6 +734,80 @@ function searchByTag(filter, value) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// --- Genre picker ---
+
+function updateGenreSelect() {
+  const sel = document.getElementById('genre-select');
+  const counts = new Map();
+  let none = 0;
+  for (const item of data[activeTab]) {
+    const g = genresOf(item);
+    if (!g.length) none++;
+    // Count each genre once per item, case-insensitively, keeping the first spelling.
+    const seen = new Set();
+    for (const v of g) {
+      const k = v.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const c = counts.get(k);
+      counts.set(k, c ? { name: c.name, n: c.n + 1 } : { name: v, n: 1 });
+    }
+  }
+  const list = [...counts.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  if (selectedGenre && selectedGenre !== NO_GENRE && !counts.has(selectedGenre.toLowerCase())) selectedGenre = '';
+  if (selectedGenre === NO_GENRE && !none) selectedGenre = '';
+
+  let html = '<option value="">All genres</option>';
+  html += list.map(g => `<option value="${esc(g.name)}">${esc(g.name)} (${g.n})</option>`).join('');
+  if (none) html += `<option value="${NO_GENRE}">No genre (${none})</option>`;
+  sel.innerHTML = html;
+  sel.value = selectedGenre && selectedGenre !== NO_GENRE
+    ? counts.get(selectedGenre.toLowerCase()).name
+    : selectedGenre;
+  sel.classList.toggle('active', !!selectedGenre);
+}
+
+function setGenre(genre) {
+  selectedGenre = genre;
+  updateGenreSelect();
+  render();
+}
+
+document.getElementById('genre-select').addEventListener('change', e => setGenre(e.target.value));
+
+// --- Trailer player ---
+
+function openTrailer(id, title) {
+  document.getElementById('trailer-title').textContent = title ? title + ' \u2013 trailer' : 'Trailer';
+  document.getElementById('trailer-link').href = 'https://www.youtube.com/watch?v=' + id;
+  const iframe = document.createElement('iframe');
+  iframe.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1';
+  iframe.title = 'Trailer';
+  iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  iframe.allowFullscreen = true;
+  iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+  const frame = document.getElementById('trailer-frame');
+  frame.replaceChildren(iframe);
+  document.getElementById('trailer-modal').hidden = false;
+}
+
+function closeTrailer() {
+  // Removing the iframe stops playback.
+  document.getElementById('trailer-frame').replaceChildren();
+  document.getElementById('trailer-modal').hidden = true;
+}
+
+document.getElementById('trailer-close').addEventListener('click', closeTrailer);
+document.getElementById('trailer-modal').addEventListener('click', e => {
+  if (e.target.id === 'trailer-modal') closeTrailer();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !document.getElementById('trailer-modal').hidden) closeTrailer();
+});
+// Trailers need a connection: hide the buttons while offline, bring them back online.
+window.addEventListener('online', () => data && render());
+window.addEventListener('offline', () => data && render());
+
 // Add artist pill dynamically (it's not in the HTML by default to keep things clean)
 (function addArtistPill() {
   const pills = document.getElementById('filter-pills');
@@ -625,6 +828,15 @@ document.getElementById('filter-pills').addEventListener('click', e => {
 
 // --- Tappable tags on cards ---
 document.getElementById('cards').addEventListener('click', e => {
+  const trailer = e.target.closest('[data-trailer]');
+  if (trailer) { openTrailer(trailer.dataset.trailer, trailer.dataset.title); return; }
+  const genre = e.target.closest('[data-genre]');
+  if (genre) {
+    const g = genre.dataset.genre;
+    setGenre(selectedGenre.toLowerCase() === g.toLowerCase() ? '' : g);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
   const tag = e.target.closest('[data-filter][data-value]');
   if (!tag) return;
   searchByTag(tag.dataset.filter, tag.dataset.value);
@@ -640,6 +852,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     // Reset to 'all' when switching tabs to avoid stuck filters
     activeFilter = 'all';
     updateFilterPills();
+    updateGenreSelect();
     render();
   });
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 - Genre picker and trailers
+
+- **Genre picker:** a dropdown next to the search box lists every genre on the current tab with its item count, most common first, plus "No genre (N)" to find items whose Jellyfin metadata has none. It works together with the search box. Tapping a genre tag on a card selects that genre (tap again to clear), and the selected genre is highlighted on every card.
+- **Trailers:** movies and TV series get a red "Trailer" button when Jellyfin knows a YouTube trailer for them. It plays in a pop-up player (youtube-nocookie.com) with an "Open on YouTube" link for videos whose owners block embedding. Items without a YouTube trailer get no button, and buttons are hidden while offline.
+- `catalogue.json` gains a `trailer` field (a YouTube watch URL or null) on movies and series, written by `export-catalogue-api.ps1` and the plugin from Jellyfin's RemoteTrailers (filled by the TMDb metadata provider). The first YouTube link is used; other sites are skipped. The legacy SQLite `export-catalogue.ps1` does not write it, so its catalogues show no trailers.
+- Tested: page in Chromium against the real catalogue (genre counts, filter, tag tap, No genre, trailer pop-up open/close); exporter in PowerShell 7 against a fake Jellyfin API; plugin builds for 12.4.0 and 10.11.11. Not yet run against a real Jellyfin server's trailer data.
+
 ## 2026-11-08 - Jellyfin plugin
 
 - **Added:** `plugin/`, the **JF Catalogue** Jellyfin plugin. The server itself serves the offline catalogue app at a private link (`/JFCatalogue/<secret>/`). There is no GitHub, PowerShell or scheduled task to set up, so other people can use it.

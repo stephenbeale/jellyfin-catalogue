@@ -11,6 +11,8 @@ An offline, searchable catalogue of your media library, for Jellyfin servers. De
 - **Movies / TV / Music tabs** with item counts
 - **Instant search** across titles, artists, and genres
 - **Sort** by name (A-Z) or year (newest first)
+- **Genre picker** with counts per genre (and "No genre"); tap a genre tag on a card to filter by it
+- **Trailers:** a Trailer button plays the YouTube trailer Jellyfin found for a movie or series (needs a connection)
 - **Card layout** with metadata badges (cert, rating, runtime, resolution, episode count)
 - **Mobile-first** dark theme, designed for phone screens
 - **Works offline:** install it to your home screen and it keeps working with no signal, using the copy saved on the phone

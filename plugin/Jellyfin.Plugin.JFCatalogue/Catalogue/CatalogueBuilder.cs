@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.JFCatalogue.Configuration;
 using MediaBrowser.Controller.Entities;
@@ -57,7 +58,8 @@ public class CatalogueBuilder
                     actors,
                     director,
                     config.IncludeOverviews ? Truncate(m.Overview) : null,
-                    DateOnly(m.DateCreated)));
+                    DateOnly(m.DateCreated),
+                    Trailer(m)));
             }
         }
 
@@ -84,7 +86,8 @@ public class CatalogueBuilder
                     actors,
                     director,
                     config.IncludeOverviews ? Truncate(s.Overview) : null,
-                    DateOnly(s.DateCreated)));
+                    DateOnly(s.DateCreated),
+                    Trailer(s)));
             }
         }
 
@@ -125,6 +128,26 @@ public class CatalogueBuilder
             .Where(g => !string.IsNullOrWhiteSpace(g))
             .Select(g => g.Trim())
             .ToArray();
+
+    // First YouTube trailer (TMDb fills RemoteTrailers), as a plain watch URL. Same rule as
+    // export-catalogue-api.ps1: other sites are skipped because the page only embeds YouTube.
+    private static readonly Regex YouTubeUrl = new(
+        @"(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|v/)|youtu\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])",
+        RegexOptions.CultureInvariant);
+
+    private static string? Trailer(BaseItem item)
+    {
+        foreach (var t in item.RemoteTrailers ?? [])
+        {
+            var m = t?.Url is null ? null : YouTubeUrl.Match(t.Url);
+            if (m is { Success: true })
+            {
+                return "https://www.youtube.com/watch?v=" + m.Groups[1].Value;
+            }
+        }
+
+        return null;
+    }
 
     private static double? Rating(float? value) =>
         value is float r && r > 0 ? Math.Round((double)r, 1) : null; // banker's rounding, as the PowerShell exporter

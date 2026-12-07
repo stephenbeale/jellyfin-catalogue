@@ -108,6 +108,19 @@ function Get-Genres {
     return , $list.ToArray()
 }
 
+# First YouTube trailer Jellyfin knows about (TMDb fills RemoteTrailers), as a plain
+# watch URL. Other sites are skipped: the page can only embed YouTube.
+function Get-Trailer {
+    param($Item)
+    foreach ($t in @(Get-Field $Item 'RemoteTrailers')) {
+        $url = [string](Get-Field $t 'Url')
+        if ($url -match '(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|v/)|youtu\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])') {
+            return "https://www.youtube.com/watch?v=$($Matches[1])"
+        }
+    }
+    return $null
+}
+
 function Get-People {
     param($Item)
     $actors = New-Object System.Collections.Generic.List[object]
@@ -248,7 +261,7 @@ try {
     Write-Host 'Fetching movies...'
     $movies = New-Object System.Collections.Generic.List[object]
     foreach ($m in (Get-AllItems @{ IncludeItemTypes = 'Movie'; SortBy = 'SortName'; SortOrder = 'Ascending'
-                                    Fields = 'Genres,People,Overview,DateCreated,MediaStreams' })) {
+                                    Fields = 'Genres,People,Overview,DateCreated,MediaStreams,RemoteTrailers' })) {
         $runtime = $null
         $ticks = Get-Field $m 'RunTimeTicks'
         if ($ticks) { $runtime = [int][math]::Round([long]$ticks / 600000000) }
@@ -270,6 +283,7 @@ try {
             director   = $people.Director
             overview   = Limit-Text (Get-Field $m 'Overview')
             dateAdded  = ConvertTo-DateOnly (Get-Field $m 'DateCreated')
+            trailer    = Get-Trailer $m
         })
     }
     Write-Host "  Found $($movies.Count) movies"
@@ -287,7 +301,7 @@ try {
     Write-Host 'Fetching TV series...'
     $tv = New-Object System.Collections.Generic.List[object]
     foreach ($s in (Get-AllItems @{ IncludeItemTypes = 'Series'; SortBy = 'SortName'; SortOrder = 'Ascending'
-                                    Fields = 'Genres,People,Overview,DateCreated' })) {
+                                    Fields = 'Genres,People,Overview,DateCreated,RemoteTrailers' })) {
         $id = Get-Field $s 'Id'
         $people = Get-People $s
         $tv.Add([ordered]@{
@@ -301,6 +315,7 @@ try {
             director  = $people.Director
             overview  = Limit-Text (Get-Field $s 'Overview')
             dateAdded = ConvertTo-DateOnly (Get-Field $s 'DateCreated')
+            trailer   = Get-Trailer $s
         })
     }
     Write-Host "  Found $($tv.Count) TV series"
