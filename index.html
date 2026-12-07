@@ -236,6 +236,40 @@
   .badge-dvd { background: #2a2a2a; color: #999; }
   .badge-episodes { background: #1a2a3a; color: #60b0e0; }
   .badge-oscar { background: #3a2a0a; color: #ffd700; }
+  .badge-trailer { background: #2a0a0a; color: #ff6060; cursor: pointer; border: 1px solid transparent; transition: border-color 0.2s; text-decoration: none; }
+  .badge-trailer:hover { border-color: #ff6060; }
+
+  .genre-bar {
+    display: flex;
+    gap: 6px;
+    padding: 8px 16px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    background: var(--bg);
+  }
+  .genre-bar::-webkit-scrollbar { display: none; }
+  .genre-bar[hidden] { display: none; }
+
+  .genre-chip {
+    flex-shrink: 0;
+    padding: 4px 12px;
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .genre-chip:hover { border-color: var(--text-muted); }
+  .genre-chip.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .genre-chip .genre-count { opacity: 0.5; margin-left: 4px; }
 
   .card-genres {
     display: flex;
@@ -383,6 +417,7 @@
 </div>
 
 <div class="status" id="status" role="status" hidden></div>
+<div class="genre-bar" id="genre-bar" hidden></div>
 <div class="results-info" id="results-info"></div>
 <div class="cards" id="cards"></div>
 <div class="footer" id="footer"></div>
@@ -393,6 +428,7 @@ let activeTab = 'movies';
 let sortMode = 'name'; // 'name' or 'year'
 let searchTerm = '';
 let activeFilter = 'all';
+let activeGenre = '';
 
 async function init() {
   const cardsEl = document.getElementById('cards');
@@ -422,7 +458,26 @@ async function init() {
     ' &middot; <a href="https://buymeacoffee.com/stephenbeale" target="_blank" rel="noopener noreferrer" style="color:var(--accent,#f0a500);opacity:0.7;">Buy me a coffee</a>';
 
   updateFilterPills();
+  buildGenreBar();
   render();
+}
+
+function buildGenreBar() {
+  const bar = document.getElementById('genre-bar');
+  if (!data) { bar.hidden = true; return; }
+  const items = data[activeTab] || [];
+  const counts = {};
+  items.forEach(item => {
+    const g = Array.isArray(item.genres) ? item.genres : item.genres ? [item.genres] : [];
+    g.forEach(genre => { counts[genre] = (counts[genre] || 0) + 1; });
+  });
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  if (sorted.length === 0) { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.innerHTML = `<button class="genre-chip${!activeGenre ? ' active' : ''}" data-genre="">All</button>` +
+    sorted.map(([g, c]) =>
+      `<button class="genre-chip${activeGenre === g ? ' active' : ''}" data-genre="${esc(g)}">${esc(g)}<span class="genre-count">${c}</span></button>`
+    ).join('');
 }
 
 function formatDate(iso) {
@@ -442,7 +497,7 @@ function render() {
   }
 
   const total = data[activeTab].length;
-  infoEl.textContent = (searchTerm || activeFilter === 'oscar')
+  infoEl.textContent = (searchTerm || activeFilter === 'oscar' || activeGenre)
     ? `${items.length} of ${total} results`
     : `${total} items`;
 
@@ -452,6 +507,13 @@ function render() {
 function getFilteredItems() {
   if (!data) return [];
   let items = [...data[activeTab]];
+
+  if (activeGenre) {
+    items = items.filter(item => {
+      const g = Array.isArray(item.genres) ? item.genres : item.genres ? [item.genres] : [];
+      return g.includes(activeGenre);
+    });
+  }
 
   if (searchTerm || activeFilter === 'oscar') {
     const q = searchTerm.toLowerCase();
@@ -541,6 +603,10 @@ function renderCard(item) {
     }
   }
   if (item.episodes !== undefined) meta.push(`<span class="badge badge-episodes"><span class="badge-label">Episodes</span> ${item.episodes}</span>`);
+  if (activeTab !== 'music' && item.name) {
+    const q = encodeURIComponent(item.name + (item.year ? ' ' + item.year : '') + ' official trailer');
+    meta.push(`<a class="badge badge-trailer" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener noreferrer">&#9654; Trailer</a>`);
+  }
   const oscars = getOscarWins(item.name, item.year);
   if (oscars > 0) meta.push(`<span class="badge badge-oscar">${'🏆'.repeat(oscars)}</span>`);
   if (meta.length) html += `<div class="card-meta">${meta.join('')}</div>`;
@@ -623,6 +689,14 @@ document.getElementById('filter-pills').addEventListener('click', e => {
   setFilter(pill.dataset.filter);
 });
 
+document.getElementById('genre-bar').addEventListener('click', e => {
+  const chip = e.target.closest('.genre-chip');
+  if (!chip) return;
+  activeGenre = chip.dataset.genre || '';
+  buildGenreBar();
+  render();
+});
+
 // --- Tappable tags on cards ---
 document.getElementById('cards').addEventListener('click', e => {
   const tag = e.target.closest('[data-filter][data-value]');
@@ -637,9 +711,10 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.querySelector('.tab.active').classList.remove('active');
     tab.classList.add('active');
     activeTab = tab.dataset.tab;
-    // Reset to 'all' when switching tabs to avoid stuck filters
     activeFilter = 'all';
+    activeGenre = '';
     updateFilterPills();
+    buildGenreBar();
     render();
   });
 });
