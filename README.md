@@ -86,6 +86,7 @@ Each time you open it with a connection, it picks up the latest export.
 | `index.html` | Single-file HTML/CSS/JS catalogue page |
 | `export-catalogue-api.ps1` | Exporter: Jellyfin REST API to `catalogue.json` |
 | `publish-catalogue.ps1` | Commits `catalogue.json` straight onto `master` and pushes, whatever branch is checked out |
+| `scheduled-export.ps1` | Scheduled task entry point: updates its worktree to `origin/master`, runs the exporter, logs the result |
 | `catalogue.config.example.json` | Template for `catalogue.config.json` |
 | `catalogue.json` | Generated data (not manually edited) |
 | `qr.html` | QR code page for quick phone access (points at whichever site it's served from) |
@@ -96,13 +97,23 @@ Each time you open it with a connection, it picks up the latest export.
 
 ## Auto-update schedule
 
-A Windows Scheduled Task (`JellyfinCatalogueExport`) runs daily at **06:00**. To switch it to the API exporter, set its action to:
+A Windows Scheduled Task (`JellyfinCatalogueExport`) runs at logon. It runs `scheduled-export.ps1` from a **dedicated git worktree**, not from the checkout you develop in, so the branch you have checked out can't affect it. Each run first moves that worktree to the latest `origin/master`.
+
+Create the worktree once (it must stay detached):
 
 ```
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<repo>\export-catalogue-api.ps1" -Publish
+git worktree add --detach ../jellyfin-catalogue-export-fix origin/master
 ```
 
-with the API key in `catalogue.config.json`, so it doesn't appear on the command line.
+Then set the task's action to:
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "<worktree>\scheduled-export.ps1"
+```
+
+Each run is logged to `%LOCALAPPDATA%\JFCatalogue\export.log`, and any failure gives a non-zero Last Run Result in Task Scheduler.
+
+Tests: `powershell -NoProfile -ExecutionPolicy Bypass -File tests/scheduled-export.tests.ps1` (uses throwaway repos, never the real one).
 
 On Linux, a cron entry does the same:
 
@@ -112,6 +123,6 @@ On Linux, a cron entry does the same:
 
 ## Current library
 
-- 1217 movies
-- 99 TV series
-- 1497 music albums
+- 1406 movies
+- 111 TV series
+- 1564 music albums

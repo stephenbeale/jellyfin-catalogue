@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29 - Scheduled export no longer depends on the checked-out branch
+
+- **Fixed:** the live site had shown 2026-10-04 data. The scheduled task ran the copy of `export-catalogue.ps1` in the development checkout, which was still on `feature/music-track-listings` without the 2026-10-04 publish fix, so updates kept landing on that unpushed branch.
+- **Added:** `scheduled-export.ps1`, run from a dedicated worktree. It updates to `origin/master`, runs the exporter, logs to `%LOCALAPPDATA%\JFCatalogue\export.log` and passes on the exit code.
+- **Added:** `tests/scheduled-export.tests.ps1`, covering the feature-branch case, self-update and failures.
+
 ## 2026-11-08 - Jellyfin plugin
 
 - **Added:** `plugin/`, the **JF Catalogue** Jellyfin plugin. The server itself serves the offline catalogue app at a private link (`/JFCatalogue/<secret>/`). There is no GitHub, PowerShell or scheduled task to set up, so other people can use it.
