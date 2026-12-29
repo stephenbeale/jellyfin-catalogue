@@ -1,5 +1,5 @@
 ﻿{
-    "updated":  "2026-12-29T14:23:31Z",
+    "updated":  "2026-12-29T14:26:43Z",
     "movies":  [
                    {
                        "name":  "3 Degrees",
@@ -599,15 +599,32 @@
                        "dateAdded":  "2026-03-08"
                    },
                    {
-                       "name":  "1992 93 Chicago Bulls   Three Peat",
+                       "name":  "1992 93 Chicago Bulls Three Peat",
                        "year":  null,
                        "genres":  [
 
                                   ],
                        "rating":  null,
                        "cert":  null,
-                       "runtime":  48,
-                       "resolution":  "480x360",
+                       "runtime":  null,
+                       "resolution":  null,
+                       "actors":  [
+
+                                  ],
+                       "director":  null,
+                       "overview":  null,
+                       "dateAdded":  "2026-10-31"
+                   },
+                   {
+                       "name":  "1994 95 Houston Rockets Double Clutch",
+                       "year":  null,
+                       "genres":  [
+
+                                  ],
+                       "rating":  null,
+                       "cert":  null,
+                       "runtime":  null,
+                       "resolution":  null,
                        "actors":  [
 
                                   ],
@@ -8232,23 +8249,6 @@
                        "director":  "Oliver Parker",
                        "overview":  "Seduced into the decadent world of Lord Henry Wotton, handsome young aristocrat Dorian Gray becomes obsessed with maintaining his youthful appearance, and commissions a special portrait that will weat...",
                        "dateAdded":  "2025-11-29"
-                   },
-                   {
-                       "name":  "Double Clutch: Houston Rockets 1994-95 NBA Champions",
-                       "year":  1995,
-                       "genres":  [
-                                      "Documentary"
-                                  ],
-                       "rating":  null,
-                       "cert":  "PG",
-                       "runtime":  50,
-                       "resolution":  "960x720",
-                       "actors":  [
-                                      "Hakeem Olajuwon"
-                                  ],
-                       "director":  null,
-                       "overview":  "Features highlights, game footage, player interviews, and coverage of the RocketsÔÇÖ championship runs led by Hakeem Olajuwon and the legendary ÔÇ£Clutch CityÔÇØ era.",
-                       "dateAdded":  "2026-10-31"
                    },
                    {
                        "name":  "Double Down",
