@@ -50,11 +50,15 @@ try {
     & git push -q origin "${commit}:refs/heads/$Branch"
     if ($LASTEXITCODE -ne 0) { throw "git push failed (exit $LASTEXITCODE)" }
     # Fast-forward the local branch too, unless it holds commits of its own. If it
-    # is checked out, re-sync the index entry so catalogue.json doesn't show as modified.
+    # is checked out here, re-sync the index entry so catalogue.json doesn't show as modified.
+    # If it is checked out in another worktree, leave it for that checkout to pull: moving it
+    # from here would make that checkout show the new catalogue as a change to be undone.
+    $isHere = (& git rev-parse --abbrev-ref HEAD).Trim() -eq $Branch
+    $isElsewhere = -not $isHere -and (@(& git worktree list --porcelain) -contains "branch refs/heads/$Branch")
     & git merge-base --is-ancestor $Branch $commit
-    if ($LASTEXITCODE -eq 0) {
+    if ($LASTEXITCODE -eq 0 -and -not $isElsewhere) {
         & git update-ref "refs/heads/$Branch" $commit
-        if ((& git rev-parse --abbrev-ref HEAD).Trim() -eq $Branch) { & git reset -q -- catalogue.json }
+        if ($isHere) { & git reset -q -- catalogue.json }
     }
     Write-Host "Pushed $($commit.Substring(0, 7)) to origin/$Branch"
 } finally {

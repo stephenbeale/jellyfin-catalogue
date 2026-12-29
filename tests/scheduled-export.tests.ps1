@@ -50,6 +50,15 @@ try {
     Check 'second run succeeds' ((Run $export) -eq 0)
     Check 'second run used the updated exporter' ((& git -C $remote show master:catalogue.json) -eq 'two')
 
+    # Development checkout sitting on master: the export must not move master under it.
+    G checkout -q master; G fetch -q; G merge -q --ff-only origin/master
+    Set-Exporter $fake.Replace('DATA', 'three')
+    G commit -q -am 'exporter three'; G push -q origin master
+    Check 'run with master checked out elsewhere succeeds' ((Run $export) -eq 0)
+    Check 'it still reaches remote master' ((& git -C $remote show master:catalogue.json) -eq 'three')
+    Check 'the checkout on master stays clean' (-not (G status --porcelain))
+    G checkout -q --detach
+
     $before = & git -C $remote rev-parse master
     Check 'unchanged run succeeds' ((Run $export) -eq 0)
     Check 'unchanged run makes no commit' ((& git -C $remote rev-parse master) -eq $before)
