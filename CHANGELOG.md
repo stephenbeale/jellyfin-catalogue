@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 - Syncing leaves a checkout on master alone
+
+- **Fixed:** if another worktree had `master` checked out, publishing moved `master` underneath it, so `catalogue.json` showed there as a change that would undo the update. Publishing now leaves local `master` alone in that case. Run `git pull` there to catch up.
+
 ## 2026-12-29 - Album track listings
 
 - **Added:** tap the "N tracks" badge on an album to see its tracks, with disc headings and durations, so you can check an album is complete. Lists are built when opened, so search speed isn't affected.
