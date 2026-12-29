@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 - Album track listings
+
+- **Added:** tap the "N tracks" badge on an album to see its tracks, with disc headings and durations, so you can check an album is complete. Lists are built when opened, so search speed isn't affected.
+- Tracks in disc subfolders (`Album\Disc 1\`) are included. If a track has no disc tag, the number comes from the subfolder name.
+- **Fixed:** accented letters and curly quotes in names and summaries were garbled, because sqlite's UTF-8 output was read in the wrong code page.
+- Only `export-catalogue.ps1` (used by the scheduled task) exports tracks so far. The API exporter and the plugin don't, and their albums simply show no badge.
+- `catalogue.json` grows from about 2 MB to 8 MB (0.3 MB to 0.6 MB compressed for download).
+
 ## 2026-12-29 - Scheduled export no longer depends on the checked-out branch
 
 - **Fixed:** the live site had shown 2026-10-04 data. The scheduled task ran the copy of `export-catalogue.ps1` in the development checkout, which was still on `feature/music-track-listings` without the 2026-10-04 publish fix, so updates kept landing on that unpushed branch.

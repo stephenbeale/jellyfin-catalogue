@@ -271,6 +271,57 @@
   }
   .genre-chip .genre-count { opacity: 0.5; margin-left: 4px; }
 
+  .badge-tracks {
+    background: #1a2a3a;
+    color: #60b0e0;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .badge-tracks::after { content: ' \25B8'; }
+  .card.tracks-open .badge-tracks::after { content: ' \25BE'; }
+
+  .track-list {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .track-disc-header {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin: 8px 0 4px;
+  }
+
+  .track-disc-header:first-child { margin-top: 0; }
+
+  .track-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 3px 0;
+    font-size: 0.82rem;
+  }
+
+  .track-num {
+    color: var(--text-muted);
+    min-width: 1.5em;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .track-name {
+    flex: 1;
+    color: var(--text);
+  }
+
+  .track-dur {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+
   .card-genres {
     display: flex;
     flex-wrap: wrap;
@@ -607,6 +658,11 @@ function renderCard(item) {
     const q = encodeURIComponent(item.name + (item.year ? ' ' + item.year : '') + ' official trailer');
     meta.push(`<a class="badge badge-trailer" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener noreferrer">&#9654; Trailer</a>`);
   }
+  const hasTracks = Array.isArray(item.tracks) && item.tracks.length > 0;
+  if (hasTracks) {
+    const n = item.tracks.length;
+    meta.push(`<span class="badge badge-tracks" data-action="toggle-tracks">${n} track${n === 1 ? '' : 's'}</span>`);
+  }
   const oscars = getOscarWins(item.name, item.year);
   if (oscars > 0) meta.push(`<span class="badge badge-oscar">${'🏆'.repeat(oscars)}</span>`);
   if (meta.length) html += `<div class="card-meta">${meta.join('')}</div>`;
@@ -615,8 +671,38 @@ function renderCard(item) {
     html += `<div class="card-overview">${esc(item.overview)}</div>`;
   }
 
+  if (hasTracks) {
+    html += `<div class="track-list" data-album="${data.music.indexOf(item)}" hidden></div>`;
+  }
+
   html += '</div>';
   return html;
+}
+
+function renderTracks(tracks) {
+  // Tracks with no disc number count as disc 1. The sort is stable, so track order holds.
+  tracks = [...tracks].sort((a, b) => (a.disc || 1) - (b.disc || 1));
+  const discs = [...new Set(tracks.map(t => t.disc || 1))];
+  const multiDisc = discs.length > 1;
+  let html = '';
+  let lastDisc = null;
+  tracks.forEach(t => {
+    const discNum = t.disc || 1;
+    if (multiDisc && discNum !== lastDisc) {
+      html += `<div class="track-disc-header">Disc ${discNum}</div>`;
+      lastDisc = discNum;
+    }
+    const num = (t.track !== null && t.track !== undefined) ? t.track : '–';
+    const dur = t.duration ? formatDuration(t.duration) : '';
+    html += `<div class="track-row"><span class="track-num">${num}</span><span class="track-name">${esc(t.name)}</span><span class="track-dur">${dur}</span></div>`;
+  });
+  return html;
+}
+
+function formatDuration(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return m + ':' + String(s).padStart(2, '0');
 }
 
 function esc(str) {
@@ -700,8 +786,22 @@ document.getElementById('genre-bar').addEventListener('click', e => {
 // --- Tappable tags on cards ---
 document.getElementById('cards').addEventListener('click', e => {
   const tag = e.target.closest('[data-filter][data-value]');
-  if (!tag) return;
-  searchByTag(tag.dataset.filter, tag.dataset.value);
+  if (tag) {
+    searchByTag(tag.dataset.filter, tag.dataset.value);
+    return;
+  }
+
+  const toggle = e.target.closest('[data-action="toggle-tracks"]');
+  if (toggle) {
+    const card = toggle.closest('.card');
+    const list = card.querySelector('.track-list');
+    if (list) {
+      // Built on first open: rendering every album's tracks up front makes search slow.
+      if (!list.innerHTML) list.innerHTML = renderTracks(data.music[list.dataset.album].tracks);
+      list.hidden = !list.hidden;
+      card.classList.toggle('tracks-open', !list.hidden);
+    }
+  }
 });
 
 // --- Event listeners ---
