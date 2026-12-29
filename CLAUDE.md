@@ -91,3 +91,27 @@ unpushed, no open PRs.
 - Release flow: push tag `plugin-vX.Y.Z` -> workflow builds 12.x + 10.11, creates the
   GitHub release, commits `plugin/manifest.json` to master. Users add
   `https://raw.githubusercontent.com/stephenbeale/jellyfin-catalogue/master/plugin/manifest.json`.
+
+### 2026-12-29 - Live site publishing again, album track listings
+
+**Work Completed** (details in CHANGELOG.md):
+- PR #12: the scheduled task now runs `scheduled-export.ps1` from a dedicated
+  detached worktree, so it no longer depends on the checked-out branch.
+- PR #13: tappable album track listings and the accent fix, checked on the live site.
+- PR #14: publishing no longer moves `master` under another checkout.
+- `JellyfinCatalogueExport` is enabled again (at logon and daily 06:00). This
+  supersedes the 2026-10-04 and 2026-11-08 notes about the disabled task and
+  the unmerged `feature/music-track-listings` branch.
+
+**Technical Notes:**
+- Do not remove the `jellyfin-catalogue-export-fix` worktree or check out a branch
+  in it. `catalogue.json` showing as modified there is normal.
+- Export log: `%LOCALAPPDATA%\JFCatalogue\export.log`.
+- After a sync, run `git pull` in a checkout on `master` to catch up.
+
+**Next Steps / Known Follow-ups:**
+1. `export-catalogue-api.ps1` and the plugin do not export tracks yet.
+2. Track listings have not been tried on a real phone.
+3. One album has no tracks: Noreaga, N.O.R.E. (cause not investigated).
+4. Amélie shows as 2021 but the film is from 2001, possibly a wrong Jellyfin
+   match (not investigated).
