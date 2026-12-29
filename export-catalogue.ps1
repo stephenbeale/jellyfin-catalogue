@@ -20,6 +20,9 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+# sqlite3 writes UTF-8; without this, Windows PowerShell decodes it as the OEM code page
+# and accents and curly quotes come out garbled.
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 
 $sqlite = Join-Path $RepoDir 'sqlite3.exe'
 $outputFile = Join-Path $RepoDir 'catalogue.json'
@@ -199,6 +202,7 @@ Write-Host "  Found $($tv.Count) TV series"
 Write-Host 'Querying music albums...'
 $musicRaw = Invoke-Sqlite @"
 SELECT
+    Id,
     Name,
     ProductionYear,
     AlbumArtists,
@@ -208,6 +212,46 @@ FROM BaseItems
 WHERE Type = 'MediaBrowser.Controller.Entities.Audio.MusicAlbum'
 ORDER BY SortName;
 "@
+
+# --- Music Tracks (per-album track listings, so albums can be checked for completeness) ---
+# Audio tracks link to their album via ParentId, or via a disc subfolder (Album\Disc 1\track)
+# whose own parent is the album. ~9% of tracks have no IndexNumber (bad/missing tag data) - sorted last within
+# their disc rather than dropped, so the listing still reflects everything Jellyfin has.
+Write-Host 'Querying music tracks...'
+$tracksRaw = Invoke-Sqlite @"
+SELECT
+    CASE WHEN p.Type = 'MediaBrowser.Controller.Entities.Folder' THEN p.ParentId ELSE a.ParentId END AS AlbumId,
+    CASE WHEN p.Type = 'MediaBrowser.Controller.Entities.Folder' THEN p.Name END AS DiscFolder,
+    a.Name,
+    a.IndexNumber,
+    a.ParentIndexNumber,
+    a.RunTimeTicks
+FROM BaseItems a
+JOIN BaseItems p ON p.Id = a.ParentId
+WHERE a.Type = 'MediaBrowser.Controller.Entities.Audio.Audio'
+ORDER BY AlbumId, (a.ParentIndexNumber IS NULL), a.ParentIndexNumber, (a.IndexNumber IS NULL), a.IndexNumber, a.Name;
+"@
+
+$tracksMap = @{}
+foreach ($t in $tracksRaw) {
+    $albumId = $t.AlbumId
+    if (-not $tracksMap.ContainsKey($albumId)) { $tracksMap[$albumId] = @() }
+    $duration = $null
+    if ($t.RunTimeTicks) {
+        $duration = [math]::Round([long]$t.RunTimeTicks / 10000000)
+    }
+    # Untagged disc number: use the subfolder's ("Disc 2", "CD 2").
+    $disc = $null
+    if ($null -ne $t.ParentIndexNumber) { $disc = [int]$t.ParentIndexNumber }
+    elseif ($t.DiscFolder -match '(?i)\b(?:disc|disk|cd)\s*(\d{1,2})\b') { $disc = [int]$Matches[1] }
+    $tracksMap[$albumId] += [ordered]@{
+        name     = $t.Name
+        track    = if ($null -ne $t.IndexNumber) { [int]$t.IndexNumber } else { $null }
+        disc     = $disc
+        duration = $duration
+    }
+}
+Write-Host "  Loaded tracks for $($tracksMap.Count) albums ($($tracksRaw.Count) tracks total)"
 
 $music = @()
 foreach ($a in $musicRaw) {
@@ -219,12 +263,14 @@ foreach ($a in $musicRaw) {
         if ($artist -eq '') { $artist = $null }
     }
     $dateAdded = if ($a.DateCreated) { ($a.DateCreated -replace ' ','T').Substring(0,10) } else { $null }
+    $tracks = if ($tracksMap.ContainsKey($a.Id)) { ,$tracksMap[$a.Id] } else { ,@() }
     $music += [ordered]@{
         name      = $albumName
         year      = $a.ProductionYear
         artist    = $artist
         genres    = Split-Genres $a.Genres
         dateAdded = $dateAdded
+        tracks    = $tracks
     }
 }
 Write-Host "  Found $($music.Count) music albums"
@@ -237,7 +283,7 @@ $catalogue = [ordered]@{
     music   = $music
 }
 
-$json = $catalogue | ConvertTo-Json -Depth 4 -Compress:$false
+$json = $catalogue | ConvertTo-Json -Depth 6 -Compress:$false
 [System.IO.File]::WriteAllText($outputFile, $json, [System.Text.Encoding]::UTF8)
 Write-Host "Wrote $outputFile"
 
