@@ -1,5 +1,5 @@
 ﻿{
-    "updated":  "2026-12-30T11:55:13Z",
+    "updated":  "2026-12-31T09:50:26Z",
     "movies":  [
                    {
                        "name":  "3 Degrees",
@@ -154581,86 +154581,86 @@
                   {
                       "name":  "Unknown disc (0602)",
                       "year":  2026,
-                      "artist":  null,
+                      "artist":  "Jack Johnson And Friends",
                       "genres":  [
-
+                                     "Rock, Pop, Children\u0027s, Folk, World, \u0026 Country, Stage \u0026 Screen"
                                  ],
                       "dateAdded":  "2026-12-29",
                       "tracks":  [
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "Upside Down",
                                          "track":  1,
                                          "disc":  null,
                                          "duration":  209
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "Broken",
                                          "track":  2,
                                          "disc":  null,
                                          "duration":  236
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "People Watching",
                                          "track":  3,
                                          "disc":  null,
                                          "duration":  199
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "Wrong Turn",
                                          "track":  4,
                                          "disc":  null,
                                          "duration":  173
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "Talk Of The Town",
                                          "track":  5,
                                          "disc":  null,
                                          "duration":  202
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "Jungle Gym (Featuring G. Love)",
                                          "track":  6,
                                          "disc":  null,
                                          "duration":  144
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "We\u0027re Going To Be Friends",
                                          "track":  7,
                                          "disc":  null,
                                          "duration":  139
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "The Sharing Song",
                                          "track":  8,
                                          "disc":  null,
                                          "duration":  165
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "The 3 R\u0027s",
                                          "track":  9,
                                          "disc":  null,
                                          "duration":  175
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "Lullaby (Featuring Matt Costa)",
                                          "track":  10,
                                          "disc":  null,
                                          "duration":  169
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "With My Own Two Hands (Featuring Ben Harper)",
                                          "track":  11,
                                          "disc":  null,
                                          "duration":  180
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "Questions",
                                          "track":  12,
                                          "disc":  null,
                                          "duration":  250
                                      },
                                      {
-                                         "name":  "Unknown track",
+                                         "name":  "Supposed To Be",
                                          "track":  13,
                                          "disc":  null,
                                          "duration":  175
