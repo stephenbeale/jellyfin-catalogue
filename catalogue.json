@@ -1,5 +1,5 @@
 ﻿{
-    "updated":  "2026-12-31T09:50:26Z",
+    "updated":  "2027-01-01T14:07:20Z",
     "movies":  [
                    {
                        "name":  "3 Degrees",
@@ -38981,12 +38981,7 @@
                       "year":  2000,
                       "artist":  "U2",
                       "genres":  [
-                                     "rock",
-                                     "pop rock",
-                                     "alternative rock",
-                                     "indie rock",
-                                     "soft rock",
-                                     "heavy metal"
+
                                  ],
                       "dateAdded":  "2026-08-26",
                       "tracks":  [
@@ -49476,23 +49471,6 @@
                                          "track":  17,
                                          "disc":  1,
                                          "duration":  203
-                                     }
-                                 ]
-                  },
-                  {
-                      "name":  "The Best of The Doors",
-                      "year":  null,
-                      "artist":  null,
-                      "genres":  [
-
-                                 ],
-                      "dateAdded":  "2026-12-29",
-                      "tracks":  [
-                                     {
-                                         "name":  "01 - Unknown track",
-                                         "track":  null,
-                                         "disc":  null,
-                                         "duration":  null
                                      }
                                  ]
                   },
